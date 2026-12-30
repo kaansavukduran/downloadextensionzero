@@ -50,9 +50,11 @@ function render(items) {
       state.textContent = getMessage("starting");
       try {
         const result = await browser.runtime.sendMessage({
-          type: "zero:download", url: item.url, kind: item.kind, incognito: tab.incognito
+          type: "zero:download", url: item.url, kind: item.kind, stream: item.stream,
+          manifest: item.manifest, sourceTab: tab.id, incognito: tab.incognito
         });
-        state.textContent = getMessage(result?.ok ? "started" : "downloadError");
+        state.textContent = getMessage(result?.transfer ? "transferOpened" :
+          result?.ok ? "started" : "downloadError");
       } catch {
         state.textContent = getMessage("downloadError");
       } finally {
@@ -78,7 +80,7 @@ async function scan() {
     }
     if (!result) {
       await browser.scripting.executeScript({
-        target: { tabId: tab.id }, files: ["media.js", "record.js", "content.js"]
+        target: { tabId: tab.id }, files: ["media.js", "content.js"]
       });
       result = await browser.tabs.sendMessage(tab.id, { type: "zero:scan" });
     }
@@ -86,6 +88,12 @@ async function scan() {
     updatePicker(result.picking);
     siteLabel.textContent = getMessage(result.site);
     studio.hidden = result.site !== "youtube";
+    if (!studio.hidden) {
+      const id = result.youtubeVideo;
+      const onVideo = typeof id === "string" && /^[\w-]{11}$/.test(id);
+      studio.href = onVideo ? `https://studio.youtube.com/video/${id}/edit` : "https://studio.youtube.com/";
+      studio.textContent = getMessage(onVideo ? "studioVideo" : "studio");
+    }
     render(result.items);
     state.textContent = result.items.length ? "" : getMessage("noMedia");
     picker.disabled = false;

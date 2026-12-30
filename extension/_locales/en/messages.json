@@ -51,13 +51,13 @@
     "message": "Scanning the visible part of the page…"
   },
   "noMedia": {
-    "message": "No direct files found here. Play a video and use Select media on page to check recording options."
+    "message": "No downloadable files were found. If the post has video, open that post, let the player load, and rescan."
   },
   "cannotAccess": {
     "message": "This tab can't be scanned. Open a regular web page and try again."
   },
   "streamUnavailable": {
-    "message": "The player didn't expose a downloadable video file."
+    "message": "This player has no supported downloadable file. Try opening the post itself."
   },
   "mayBeSilent": {
     "message": "Reddit may serve the audio separately."
@@ -83,28 +83,55 @@
   "web": {
     "message": "Current tab"
   },
-  "recordVideo": {
-    "message": "Record as WebM"
+  "streamMP4": {
+    "message": "Download picture and sound together."
   },
-  "recordHint": {
-    "message": "Records from the beginning, without audio, as the video plays."
+  "transferOpened": {
+    "message": "Download preparation opened in a new tab."
   },
-  "recordStarting": {
-    "message": "Preparing the recording…"
+  "transferHeading": {
+    "message": "Download video with sound"
   },
-  "recordRunning": {
-    "message": "Recording… The file is saved when playback ends. Closing this window cancels."
+  "fetchingStream": {
+    "message": "Reading the video and audio tracks…"
   },
-  "recordFinish": {
-    "message": "Save recorded part"
+  "assemblingStream": {
+    "message": "Downloading and joining the video and audio…"
   },
-  "recordSaved": {
-    "message": "WebM sent to Firefox downloads."
+  "savingStream": {
+    "message": "Saving the MP4 to Firefox downloads…"
   },
-  "recordError": {
-    "message": "Firefox couldn't capture this video. Try opening the post or playing the video before selecting it."
+  "transferComplete": {
+    "message": "The MP4 download is complete."
   },
-  "playFirst": {
-    "message": "Start playback, then select the video again for recording options."
+  "cancelTransfer": {
+    "message": "Cancel download"
+  },
+  "transferCancelled": {
+    "message": "Download cancelled."
+  },
+  "transferExpired": {
+    "message": "Open the post and start the download again."
+  },
+  "unsupportedStream": {
+    "message": "This video uses a stream format the extension can't join."
+  },
+  "noAudioStream": {
+    "message": "No downloadable audio track was found."
+  },
+  "liveStream": {
+    "message": "This download needs a finished video."
+  },
+  "protectedStream": {
+    "message": "The player exposed a protected stream."
+  },
+  "streamTooLarge": {
+    "message": "The video exceeds the 400 MiB transfer limit."
+  },
+  "transferError": {
+    "message": "The download could not be completed. Reopen the post and try again."
+  },
+  "studioVideo": {
+    "message": "Open this video in YouTube Studio if you uploaded it"
   }
 }

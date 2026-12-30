@@ -6,6 +6,11 @@
   ]);
   const videoFormats = new Set(["m4v", "mov", "mp4", "mpeg", "mpg", "ogv", "webm"]);
   const streamFormats = new Set(["m3u", "m3u8", "m4s", "mpd", "ts"]);
+  const mediaHosts = {
+    instagram: ["cdninstagram.com", "fbcdn.net"],
+    x: ["video.twimg.com"],
+    reddit: ["v.redd.it"]
+  };
 
   function parseURL(value, base) {
     if (typeof value !== "string" || !value.trim()) return null;
@@ -46,6 +51,61 @@
     if (imageFormats.has(extension)) return "image";
     if (videoFormats.has(extension)) return "video";
     return "";
+  }
+
+  function streamURL(value, site, base) {
+    const url = parseURL(value, base);
+    if (!url || url.protocol !== "https:" || url.port) return null;
+    const allowed = mediaHosts[site] || [];
+    return allowed.some((host) => url.hostname === host ||
+      (site === "instagram" && url.hostname.endsWith("." + host))) ? url : null;
+  }
+
+  function streamMedia(value, site, base, options = {}) {
+    const url = streamURL(value, site, base);
+    if (!url) return null;
+
+    const path = url.pathname.toLowerCase();
+    let format = path.endsWith(".mpd") ? "dash" : path.endsWith(".m3u8") ? "hls" : "";
+    if (!format && path.endsWith(".mp4") && !/\/init[^/]*\.mp4$/.test(path)) {
+      const file = directMedia(url.href, "video");
+      if (file && file.detail !== "mayBeSilent") format = "progressive";
+    }
+    if (!format) return null;
+
+    return {
+      url: url.href,
+      site,
+      stream: format,
+      kind: "video",
+      format: "MP4",
+      label: typeof options.label === "string" ? options.label.trim().slice(0, 140) : "",
+      detail: "streamMP4"
+    };
+  }
+
+  function inlineDash(xml, site, options = {}) {
+    if (site !== "instagram" || typeof xml !== "string" || xml.length > 200_000 || /<!DOCTYPE/i.test(xml)) {
+      return null;
+    }
+
+    const root = new DOMParser().parseFromString(xml, "application/xml").documentElement;
+    if (root.localName !== "MPD") return null;
+    const bases = [...root.getElementsByTagNameNS("*", "BaseURL")];
+    if (!bases.length) return null;
+    const urls = bases.map((node) => streamURL(node.textContent.trim(), site));
+    if (urls.some((url) => !url)) return null;
+
+    return {
+      url: urls[0].href,
+      site,
+      stream: "dash",
+      manifest: xml,
+      kind: "video",
+      format: "MP4",
+      label: typeof options.label === "string" ? options.label.trim().slice(0, 140) : "",
+      detail: "streamMP4"
+    };
   }
 
   function directMedia(value, kind, base, options = {}) {
@@ -101,5 +161,7 @@
     return `zero-${stem || item.kind}.${extension}`;
   }
 
-  globalThis.ZeroMedia = Object.freeze({ parseURL, siteFor, kindFor, directMedia, filenameFor });
+  globalThis.ZeroMedia = Object.freeze({
+    parseURL, siteFor, kindFor, directMedia, streamURL, streamMedia, inlineDash, filenameFor
+  });
 })();

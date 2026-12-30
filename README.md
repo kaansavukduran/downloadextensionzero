@@ -1,41 +1,38 @@
 # Download Extension Zero
 
-Firefox’ta bir fotoğrafa veya videoya tıklayarak indirme seçeneklerini aç. Araç çubuğundaki panel, açık sekmede görünen ve doğrudan indirilebilen medya dosyalarını da listeler.
+Firefox’ta fotoğrafları, doğrudan video dosyalarını ve desteklenen video akışlarını indir. Akışın ses ve görüntü kanalları ayrı sunuluyorsa uzantı bunları tek MP4 dosyasında birleştirir. İşlem videoyu oynatmadan dosya aktarımı üzerinden yapılır.
 
-## Firefox’a geçici olarak yükle
+## Firefox’a yükle ve kullan
 
-Firefox 140 veya üzeri gerekir.
+Masaüstünde Firefox 140 veya üzeri gerekir. Sürüm ZIP’ini kullanıyorsan önce bir klasöre çıkar.
 
-1. Bu depoyu indirip klasörü aç. ZIP paketini kullanıyorsan önce paketi bir klasöre çıkar.
-2. Firefox adres çubuğuna `about:debugging#/runtime/this-firefox` yaz.
-3. **Geçici Eklenti Yükle…** düğmesine tıkla. Depodan yüklerken `extension/manifest.json`, açılmış paketten yüklerken `manifest.json` dosyasını seç.
-4. Bir gönderi veya web sayfası aç. Firefox’un yapboz simgesinden **Download Extension Zero**’yu seç.
-5. Panelde bir dosyanın yanındaki **İndir** düğmesini kullan. Sayfadan seçmek için **Sayfadan medya seç**’e tıkla, fotoğrafa veya videoya tıkla ve açılan pencerede **İndir**’i seç.
-6. Dosyayı Firefox’un indirme listesinde bul. Seçim modunu kapatmak için sayfadaki pencerede veya araç çubuğu panelinde **Seçimi bitir**’e tıkla. Sayfadaki pencere kapalıyken Escape de seçim modunu bitirir.
+1. Firefox adres çubuğuna `about:debugging#/runtime/this-firefox` yaz.
+2. **Geçici Eklenti Yükle…** düğmesini seç. ZIP’ten çıkardıysan `manifest.json`, depoyu klonladıysan `extension/manifest.json` dosyasını aç. Bir önceki sürüm yüklüyse mevcut eklentiyi kaldırıp yeni paketi yükle.
+3. Gönderiyi ayrı sekmede aç. Firefox’un yapboz simgesinden **Download Extension Zero**’yu seç ve **Sayfadan medya seç**’e tıkla.
+4. Fotoğrafa veya videoya tıkla, ardından **İndir**’i seç. Akış dosyası için Firefox bir hazırlama sekmesi açar. **Sesli MP4 indirildi** mesajı görünene kadar o sekmeyi açık tut.
+5. Dosyayı Firefox’un indirme listesinde bul. Seçim modunu kapatmak için **Seçimi bitir**’e tıkla.
 
-Doğrudan dosya sunmayan bir oynatıcıda videoyu önce oynat, ardından seçim modundayken videoya tıkla. Firefox kayda izin veriyorsa **WebM olarak kaydet** seçeneği görünür. Video oynarken sessiz olarak kaydedilir. Video bitince dosya indirilir. **Kaydedilen kısmı indir** düğmesi kaydı erken bitirir. Pencereyi kapatırsan kayıt iptal edilir. Tek kayıt en çok 12 dakika veya yaklaşık 160 MiB sürer.
+Video listelenmiyorsa gönderinin kendisini aç ve oynatıcının yüklenmesini bekle. Bazı oynatıcılar akış adresini yüklemek için ilk oynatma tıklamasını ister. Ardından uzantıda **Yeniden tara**’yı seç veya videoyu yeniden seç.
 
 Geçici kurulum Firefox kapandığında kaldırılır. Kalıcı kurulum için Mozilla tarafından imzalanmış paket gerekir.
 
-## Hangi dosyalar indirilebilir?
+## Site desteği
 
-| Site | Uzantının sunduğu seçenekler |
+| Site | Kullanılan kaynak |
 | --- | --- |
-| Instagram | Görünen gönderi fotoğrafları, doğrudan video dosyaları ve Firefox’un erişim verdiği Reels oynatıcıları için sessiz kayıt. |
-| X | Gönderi fotoğrafları, oynatıcıya tek dosya olarak sunulan videolar ve uygun oynatıcılarda sessiz kayıt. |
-| Reddit | Gönderi fotoğrafları, doğrudan video dosyaları ve uygun oynatıcılarda sessiz kayıt. Reddit sesi ayrı sunuyorsa doğrudan indirilen dosya da sessiz olabilir. |
-| YouTube | Uygun oynatıcılarda sessiz WebM kaydı, önizleme resmi ve kendi yüklemelerini indirmek için YouTube Studio bağlantısı. |
-| Diğer siteler | Sayfadaki HTML fotoğrafları ve doğrudan dosya olarak verilen MP4, WebM ve benzeri videolar. |
+| Instagram Reels | Sayfanın seçili gönderi için yayımladığı video dosyaları ve uygun DASH kaynakları. |
+| X | Oynatıcının seçili gönderi için yüklediği doğrudan dosyalar ve HLS listeleri. |
+| Reddit | Oynatıcının yayımladığı HLS ve DASH kaynakları. Ayrı ses kanalı alınabiliyorsa görüntüyle tek MP4 olarak kaydedilir. |
+| YouTube | Görünen önizleme görseli ve kendi yüklemelerin için YouTube Studio bağlantısı. İzleme sayfasındaki videonun doğrudan indirilmesi desteklenmiyor. |
+| Diğer siteler | Görünen fotoğraflar ve sayfanın doğrudan sunduğu MP4, WebM ve benzeri dosyalar. |
 
-HLS ve DASH parçaları özgün video dosyası olarak birleştirilmez. DRM korumalı veya oynatıcısı Firefox üzerinden kayda izin vermeyen videolarda kayıt seçeneği çalışmaz. Kaydetme iznin olan içeriklerde kullan.
+Akıştan MP4 üretimi, tamamlanmış ve şifresiz HLS listelerini ve her kanalı tek MP4 kaynağına işaret eden DASH listelerini destekler. Canlı yayınlarda, desteklenmeyen akış biçimlerinde veya ses kanalı bulunmadığında uzantı ilgili durumu gösterir. Birleştirme için kodlanmış medya sınırı 400 MiB’dir. Kaydetme iznin olan içeriklerde kullan.
 
-## İzinler
+## İzinler ve kaynak kod
 
-Uzantı araç çubuğundan açıldığında Firefox o sekmeye geçici erişim verir. Uzantı medya bağlantılarını yerel olarak işler ve seçtiğin dosyayı Firefox’un indirme yöneticisine gönderir. Arayüz Firefox diline göre Türkçe veya İngilizce açılır.
+Uzantı açık sekmeyi Firefox araç çubuğundan kullanıldığında okur. Tarayıcı yalnızca listelenen Instagram, X ve Reddit medya sunucularına akış dosyalarını almak için bağlanır. Aktarma sekmesi dosyaları cihazda birleştirir ve sonucu Firefox’un indirme yöneticisine ekler.
 
-## Geliştirme
-
-Uzantı çalışma sırasında ek bağımlılık gerektirmez. Mozilla’nın araçlarıyla manifesti denetlemek ve dağıtım için imzasız ZIP üretmek için:
+Birleştirme için [Mediabunny 1.66.8](https://www.npmjs.com/package/mediabunny/v/1.66.8) kullanılır. Paketlenmiş kütüphane ile MPL 2.0 lisans metni `extension/vendor/` klasöründedir. Aynı sürümün kaynak kodu yayımlanan npm paketinde bulunur. [Mediabunny 1.66.8 kaynak paketi](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz)
 
 ```sh
 npx web-ext lint --source-dir extension

@@ -51,13 +51,13 @@
     "message": "Sayfanın görünen kısmı taranıyor…"
   },
   "noMedia": {
-    "message": "Burada doğrudan dosya bulunamadı. Videoyu oynatıp Sayfadan medya seç ile kayıt seçeneklerine bakabilirsin."
+    "message": "İndirilebilir dosya bulunamadı. Gönderide video varsa gönderiyi aç, oynatıcının yüklenmesini bekle ve yeniden tara."
   },
   "cannotAccess": {
     "message": "Bu sekme taranamıyor. Bir web sayfası açıp tekrar dene."
   },
   "streamUnavailable": {
-    "message": "Oynatıcı doğrudan indirilebilir bir video dosyası sunmadı."
+    "message": "Oynatıcı desteklenen bir indirme kaynağı sunmadı. Gönderiyi ayrı olarak açıp tekrar dene."
   },
   "mayBeSilent": {
     "message": "Reddit sesi ayrı bir akışta sunabilir."
@@ -83,28 +83,55 @@
   "web": {
     "message": "Açık sekme"
   },
-  "recordVideo": {
-    "message": "WebM olarak kaydet"
+  "streamMP4": {
+    "message": "Görüntü ve sesi birlikte indir."
   },
-  "recordHint": {
-    "message": "Video baştan oynatılırken sessiz olarak kaydedilir."
+  "transferOpened": {
+    "message": "İndirme hazırlığı yeni sekmede açıldı."
   },
-  "recordStarting": {
-    "message": "Kayıt hazırlanıyor…"
+  "transferHeading": {
+    "message": "Videoyu sesli indir"
   },
-  "recordRunning": {
-    "message": "Kaydediliyor… Video bitince dosya indirilir. Pencereyi kapatmak kaydı iptal eder."
+  "fetchingStream": {
+    "message": "Görüntü ve ses kaynakları okunuyor…"
   },
-  "recordFinish": {
-    "message": "Kaydedilen kısmı indir"
+  "assemblingStream": {
+    "message": "Görüntü ve ses indirilip birleştiriliyor…"
   },
-  "recordSaved": {
-    "message": "WebM dosyası Firefox indirme listesine gönderildi."
+  "savingStream": {
+    "message": "MP4 dosyası Firefox indirme listesine kaydediliyor…"
   },
-  "recordError": {
-    "message": "Firefox bu videoyu kaydedemedi. Gönderiyi açmayı veya videoyu oynatıp yeniden seçmeyi dene."
+  "transferComplete": {
+    "message": "Sesli MP4 indirildi."
   },
-  "playFirst": {
-    "message": "Oynatmayı başlat, ardından kayıt seçenekleri için videoyu yeniden seç."
+  "cancelTransfer": {
+    "message": "İndirmeyi iptal et"
+  },
+  "transferCancelled": {
+    "message": "İndirme iptal edildi."
+  },
+  "transferExpired": {
+    "message": "Gönderiyi açıp indirmeyi yeniden başlat."
+  },
+  "unsupportedStream": {
+    "message": "Uzantı bu videonun akış biçimini birleştiremiyor."
+  },
+  "noAudioStream": {
+    "message": "İndirilebilir bir ses kanalı bulunamadı."
+  },
+  "liveStream": {
+    "message": "İndirme için yayının tamamlanmış olması gerekiyor."
+  },
+  "protectedStream": {
+    "message": "Oynatıcı korumalı bir akış sundu."
+  },
+  "streamTooLarge": {
+    "message": "Video 400 MiB aktarım sınırını aşıyor."
+  },
+  "transferError": {
+    "message": "İndirme tamamlanamadı. Gönderiyi yeniden açıp tekrar dene."
+  },
+  "studioVideo": {
+    "message": "Kendi yüklemense bu videoyu YouTube Studio’da aç"
   }
 }

@@ -1,25 +1,47 @@
-/* global ZeroMedia, ZeroRecording */
+/* global ZeroMedia */
 (() => {
   if (globalThis.zeroMediaPickerLoaded) return;
   globalThis.zeroMediaPickerLoaded = true;
 
-  const { directMedia, kindFor, parseURL, siteFor } = ZeroMedia;
+  const { directMedia, kindFor, parseURL, siteFor, streamMedia } = ZeroMedia;
   const videoSelector = "video, shreddit-player";
   const mediaSelector = `img, ${videoSelector}, [role='img'][style]`;
   const getMessage = (key, args) => browser.i18n.getMessage(key, args);
   const site = siteFor(location.hostname);
   let picking = false;
   let currentPanel;
+  const recentResources = new Set();
+  if (["x", "reddit"].includes(site)) {
+    const observer = new PerformanceObserver((list) => {
+      for (const { name } of list.getEntries()) {
+        if (!ZeroMedia.streamURL(name, site) || recentResources.has(name)) continue;
+        if (recentResources.size >= 100) recentResources.delete(recentResources.values().next().value);
+        recentResources.add(name);
+      }
+    });
+    observer.observe({ type: "resource", buffered: true });
+    window.addEventListener("pagehide", (event) => {
+      if (!event.persisted) observer.disconnect();
+    });
+  }
 
   function makeItem(url, kind, options) {
-    return directMedia(url, kind, document.baseURI, options);
+    if (kind === "video") {
+      const stream = streamMedia(url, site, document.baseURI, options);
+      if (stream) return stream;
+    }
+
+    const item = directMedia(url, kind, document.baseURI, options);
+    return item?.detail === "mayBeSilent" ? null : item;
   }
 
   function unique(items) {
     const seen = new Set();
     return items.filter((item) => {
-      if (!item || seen.has(item.url)) return false;
-      seen.add(item.url);
+      if (!item) return false;
+      const key = `${item.stream || "direct"}:${item.url}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     });
   }
@@ -32,9 +54,10 @@
 
     const [, family, id] = match;
     const prefix = `/${family}/${id}`;
-    return performance.getEntriesByType("resource").flatMap(({ name }) => {
+    return [...recentResources].flatMap((name) => {
       const url = parseURL(name);
-      if (url?.hostname !== "video.twimg.com" || kindFor(url) !== "video" ||
+      if (url?.hostname !== "video.twimg.com" ||
+          !(kindFor(url) === "video" || streamMedia(url.href, site)) ||
           !(url.pathname.startsWith(prefix + "/") || url.pathname === prefix + ".mp4")) {
         return [];
       }
@@ -57,10 +80,10 @@
     const id = source?.pathname.match(/^\/([\da-z]+)\//i)?.[1];
     if (!id) return [];
 
-    return performance.getEntriesByType("resource").flatMap(({ name }) => {
+    return [...recentResources].flatMap((name) => {
       const url = parseURL(name);
       if (url?.hostname !== "v.redd.it" || !url.pathname.startsWith(`/${id}/`) ||
-          !/\/DASH_\d+\.mp4$/i.test(url.pathname)) return [];
+          !streamMedia(url.href, site)) return [];
       return [makeItem(url.href, "video")];
     });
   }
@@ -80,11 +103,17 @@
         }));
       }
       if (element.matches("shreddit-player")) {
-        files.push(makeItem(element.getAttribute("fallback-url"), "video", options));
+        for (const attr of ["playback-hls-url", "playback-dash-url", "fallback-url"]) {
+          files.push(makeItem(element.getAttribute(attr), "video", options));
+        }
       }
-      if (site === "x" && !files.some(Boolean)) files.push(...loadedXVideos(element));
-      if (site === "reddit" && !files.some(Boolean)) files.push(...loadedRedditVideos(element, player));
-      return unique(files);
+      if (site === "x") files.push(...loadedXVideos(player || element));
+      if (site === "reddit") files.push(...loadedRedditVideos(element, player));
+      const order = (item) => {
+        if (item.stream === "dash" || item.stream === "hls") return 0;
+        return item.stream ? 1 : 2;
+      };
+      return unique(files).sort((a, b) => order(a) - order(b));
     }
 
     if (element.localName === "img") {
@@ -130,13 +159,55 @@
     return items;
   }
 
+  function instagramVideos(title) {
+    if (site !== "instagram") return [];
+    const shortcode = location.pathname.match(/^\/(?:p|reel|tv)\/([\w-]+)(?:\/|$)/)?.[1];
+    if (!shortcode) return [];
+
+    const items = [];
+    for (const script of document.querySelectorAll('script[type="application/json"]')) {
+      const text = script.textContent;
+      if (text.length > 1_000_000 || !text.includes(shortcode)) continue;
+      let payload;
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        continue;
+      }
+
+      const pending = [payload];
+      let remaining = 20_000;
+      while (pending.length && remaining-- > 0) {
+        const node = pending.pop();
+        if (!node || typeof node !== "object") continue;
+        if (node.code === shortcode || node.shortcode === shortcode) {
+          const manifest = node.video_dash_manifest || node.dash_info?.video_dash_manifest;
+          items.push(ZeroMedia.inlineDash(manifest, site, { label: title }));
+          if (Array.isArray(node.video_versions)) {
+            for (const version of node.video_versions) {
+              if (version && ZeroMedia.streamURL(version.url, site)) {
+                items.push(makeItem(version.url, "video", { label: title }));
+              }
+            }
+          }
+        }
+        for (const child of Object.values(node)) {
+          if (child && typeof child === "object") pending.push(child);
+        }
+      }
+    }
+    return items;
+  }
+
   function metadataItems() {
     const meta = (property) =>
       document.head?.querySelector(`meta[property="${property}"]`)?.content;
 
     const declared = parseURL(meta("og:url"), document.baseURI);
+    const title = meta("og:title");
+    const instagram = instagramVideos(title);
     const pathname = (path) => path.replace(/\/$/, "");
-    if (!declared || siteFor(declared.hostname) !== site) return [];
+    if (!declared || siteFor(declared.hostname) !== site) return unique(instagram);
     if (site === "web" && declared.origin !== location.origin) return [];
     if (pathname(declared.pathname) !== pathname(location.pathname)) return [];
     if (site === "youtube" && declared.searchParams.get("v") !==
@@ -149,7 +220,6 @@
       (site === "youtube" && /^\/(?:watch$|shorts\/)/.test(location.pathname));
     if (!onPost) return [];
 
-    const title = meta("og:title");
     const items = [
       makeItem(meta("og:image:secure_url") || meta("og:image"), "image", {
         label: title, detail: "pageImage"
@@ -163,7 +233,7 @@
       items.push(makeItem(videoURL.href, "video", { label: title, type }));
     }
 
-    return unique([...items, ...declaredVideos(title)]);
+    return unique([...items, ...declaredVideos(title), ...instagram]);
   }
 
   function visibleBox(element) {
@@ -179,7 +249,11 @@
       if (items.length >= 36) break;
     }
     const all = unique([...metadataItems(), ...items]);
-    return { picking, site, items: all.slice(0, 24) };
+    const watchId = site === "youtube" &&
+      (new URLSearchParams(location.search).get("v") ||
+        location.pathname.match(/^\/(?:shorts|embed)\/([\w-]+)(?:\/|$)/)?.[1]);
+    const youtubeVideo = /^[\w-]{11}$/.test(watchId || "") ? watchId : "";
+    return { picking, site, youtubeVideo, items: all.slice(0, 24) };
   }
 
   function create(tag, text) {
@@ -197,51 +271,13 @@
       status.textContent = getMessage("starting");
       try {
         const result = await browser.runtime.sendMessage({
-          type: "zero:download", url: item.url, kind: item.kind
+          type: "zero:download", url: item.url, kind: item.kind, stream: item.stream, manifest: item.manifest
         });
-        status.textContent = getMessage(result?.ok ? "started" : "downloadError");
+        status.textContent = getMessage(result?.transfer ? "transferOpened" :
+          result?.ok ? "started" : "downloadError");
       } catch {
         status.textContent = getMessage("downloadError");
       } finally {
-        button.disabled = false;
-      }
-    });
-    return button;
-  }
-
-  function recordingButton(video, status, signal) {
-    const button = create("button", getMessage("recordVideo"));
-    button.type = "button";
-    let finish;
-
-    button.addEventListener("click", async (event) => {
-      if (!event.isTrusted) return;
-      if (finish) {
-        button.disabled = true;
-        finish.abort();
-        return;
-      }
-
-      finish = new AbortController();
-      status.textContent = getMessage("recordStarting");
-      button.disabled = true;
-      try {
-        const blob = await ZeroRecording.record(video, {
-          signal,
-          finishSignal: finish.signal,
-          onStart: () => {
-            status.textContent = getMessage("recordRunning");
-            button.textContent = getMessage("recordFinish");
-            button.disabled = false;
-          }
-        });
-        ZeroRecording.save(blob, document.title);
-        status.textContent = getMessage("recordSaved");
-      } catch {
-        status.textContent = getMessage("recordError");
-      } finally {
-        finish = undefined;
-        button.textContent = getMessage("recordVideo");
         button.disabled = false;
       }
     });
@@ -291,7 +327,7 @@
     host.remove();
   }
 
-  function showPanel(event, element, items, player) {
+  function showPanel(event, element, items) {
     removePanel();
     const host = create("zero-media-picker");
     const root = host.attachShadow({ mode: "closed" });
@@ -331,17 +367,7 @@
       panel.append(row);
     }
 
-    if (ZeroRecording.available(player)) {
-      const row = create("div");
-      row.className = "row";
-      row.append(create("small", getMessage("recordHint")), recordingButton(player, status, closed.signal));
-      panel.append(row);
-    } else if (!items.length) {
-      panel.append(create("p", getMessage("streamUnavailable")));
-      if (player?.currentSrc && !player.mediaKeys && !player.videoWidth) {
-        panel.append(create("p", getMessage("playFirst")));
-      }
-    }
+    if (!items.length) panel.append(create("p", getMessage("streamUnavailable")));
     const stop = create("button", getMessage("stopPicker"));
     stop.className = "stop";
     stop.type = "button";
@@ -416,8 +442,10 @@
     const player = video ? playerOf(selection) : null;
     let items = itemsFrom(selection);
     if (video && !player?.mediaKeys && !items.length) {
-      const visibleVideos = [...document.querySelectorAll(videoSelector)].filter(visibleBox);
-      if (visibleVideos.length === 1 && visibleVideos[0] === selection) {
+      const visibleVideos = [...document.querySelectorAll(videoSelector)].filter((element) =>
+        visibleBox(element) && !element.parentElement?.closest("shreddit-player"));
+      if (visibleVideos.length === 1 &&
+          (visibleVideos[0] === selection || (player && playerOf(visibleVideos[0]) === player))) {
         items = metadataItems().filter((item) => item.kind === "video");
       }
     }
@@ -425,7 +453,7 @@
 
     event.preventDefault();
     event.stopImmediatePropagation();
-    showPanel(event, selection, items.slice(0, 6), player);
+    showPanel(event, selection, items.slice(0, 6));
   }, { capture: true });
 
   document.addEventListener("keydown", (event) => {
