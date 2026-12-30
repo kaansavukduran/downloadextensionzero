@@ -51,7 +51,7 @@
     "message": "Sayfanın görünen kısmı taranıyor…"
   },
   "noMedia": {
-    "message": "Burada indirilebilir dosya bulunamadı. Gönderiyi açıp tekrar taramayı dene."
+    "message": "Burada doğrudan dosya bulunamadı. Videoyu oynatıp Sayfadan medya seç ile kayıt seçeneklerine bakabilirsin."
   },
   "cannotAccess": {
     "message": "Bu sekme taranamıyor. Bir web sayfası açıp tekrar dene."
@@ -82,5 +82,29 @@
   },
   "web": {
     "message": "Açık sekme"
+  },
+  "recordVideo": {
+    "message": "WebM olarak kaydet"
+  },
+  "recordHint": {
+    "message": "Video baştan oynatılırken sessiz olarak kaydedilir."
+  },
+  "recordStarting": {
+    "message": "Kayıt hazırlanıyor…"
+  },
+  "recordRunning": {
+    "message": "Kaydediliyor… Video bitince dosya indirilir. Pencereyi kapatmak kaydı iptal eder."
+  },
+  "recordFinish": {
+    "message": "Kaydedilen kısmı indir"
+  },
+  "recordSaved": {
+    "message": "WebM dosyası Firefox indirme listesine gönderildi."
+  },
+  "recordError": {
+    "message": "Firefox bu videoyu kaydedemedi. Gönderiyi açmayı veya videoyu oynatıp yeniden seçmeyi dene."
+  },
+  "playFirst": {
+    "message": "Oynatmayı başlat, ardından kayıt seçenekleri için videoyu yeniden seç."
   }
 }

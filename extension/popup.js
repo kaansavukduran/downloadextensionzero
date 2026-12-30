@@ -78,7 +78,7 @@ async function scan() {
     }
     if (!result) {
       await browser.scripting.executeScript({
-        target: { tabId: tab.id }, files: ["media.js", "content.js"]
+        target: { tabId: tab.id }, files: ["media.js", "record.js", "content.js"]
       });
       result = await browser.tabs.sendMessage(tab.id, { type: "zero:scan" });
     }

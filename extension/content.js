@@ -1,10 +1,11 @@
-/* global ZeroMedia */
+/* global ZeroMedia, ZeroRecording */
 (() => {
   if (globalThis.zeroMediaPickerLoaded) return;
   globalThis.zeroMediaPickerLoaded = true;
 
   const { directMedia, kindFor, parseURL, siteFor } = ZeroMedia;
-  const mediaSelector = "img, video, shreddit-player, [role='img'][style]";
+  const videoSelector = "video, shreddit-player";
+  const mediaSelector = `img, ${videoSelector}, [role='img'][style]`;
   const getMessage = (key, args) => browser.i18n.getMessage(key, args);
   const site = siteFor(location.hostname);
   let picking = false;
@@ -41,15 +42,39 @@
     });
   }
 
+  function playerOf(element) {
+    if (element instanceof HTMLVideoElement) return element;
+    if (!element.matches("shreddit-player")) return null;
+
+    const shadow = element.openOrClosedShadowRoot || element.shadowRoot;
+    return element.querySelector("video") || shadow?.querySelector("video") || null;
+  }
+
+  function loadedRedditVideos(element, player) {
+    const candidates = [element.getAttribute("src"), player?.currentSrc, player?.poster];
+    const sources = candidates.map((value) => parseURL(value, document.baseURI));
+    const source = sources.find((url) => url?.hostname === "v.redd.it");
+    const id = source?.pathname.match(/^\/([\da-z]+)\//i)?.[1];
+    if (!id) return [];
+
+    return performance.getEntriesByType("resource").flatMap(({ name }) => {
+      const url = parseURL(name);
+      if (url?.hostname !== "v.redd.it" || !url.pathname.startsWith(`/${id}/`) ||
+          !/\/DASH_\d+\.mp4$/i.test(url.pathname)) return [];
+      return [makeItem(url.href, "video")];
+    });
+  }
+
   function itemsFrom(element) {
     if (!element?.isConnected) return [];
-    if (element.matches("video, shreddit-player")) {
-      if (element.mediaKeys) return [];
+    if (element.matches(videoSelector)) {
+      const player = playerOf(element);
+      if (player?.mediaKeys) return [];
       const options = { label: element.getAttribute("aria-label") };
-      const files = [element.currentSrc, element.getAttribute("src")].map(
+      const files = [player?.currentSrc, player?.getAttribute("src"), element.getAttribute("src")].map(
         (url) => makeItem(url, "video", options)
       );
-      for (const source of element.querySelectorAll("source[src]")) {
+      for (const source of (player || element).querySelectorAll("source[src]")) {
         files.push(makeItem(source.getAttribute("src"), "video", {
           ...options, type: source.type
         }));
@@ -58,6 +83,7 @@
         files.push(makeItem(element.getAttribute("fallback-url"), "video", options));
       }
       if (site === "x" && !files.some(Boolean)) files.push(...loadedXVideos(element));
+      if (site === "reddit" && !files.some(Boolean)) files.push(...loadedRedditVideos(element, player));
       return unique(files);
     }
 
@@ -183,6 +209,45 @@
     return button;
   }
 
+  function recordingButton(video, status, signal) {
+    const button = create("button", getMessage("recordVideo"));
+    button.type = "button";
+    let finish;
+
+    button.addEventListener("click", async (event) => {
+      if (!event.isTrusted) return;
+      if (finish) {
+        button.disabled = true;
+        finish.abort();
+        return;
+      }
+
+      finish = new AbortController();
+      status.textContent = getMessage("recordStarting");
+      button.disabled = true;
+      try {
+        const blob = await ZeroRecording.record(video, {
+          signal,
+          finishSignal: finish.signal,
+          onStart: () => {
+            status.textContent = getMessage("recordRunning");
+            button.textContent = getMessage("recordFinish");
+            button.disabled = false;
+          }
+        });
+        ZeroRecording.save(blob, document.title);
+        status.textContent = getMessage("recordSaved");
+      } catch {
+        status.textContent = getMessage("recordError");
+      } finally {
+        finish = undefined;
+        button.textContent = getMessage("recordVideo");
+        button.disabled = false;
+      }
+    });
+    return button;
+  }
+
   const dialogStyle = `
     :host { all: initial; color-scheme: dark; }
     dialog {
@@ -219,13 +284,14 @@
 
   function removePanel() {
     if (!currentPanel) return;
-    const { host, dialog } = currentPanel;
+    const { host, dialog, closed } = currentPanel;
     currentPanel = undefined;
+    closed.abort();
     dialog.close();
     host.remove();
   }
 
-  function showPanel(event, element, items) {
+  function showPanel(event, element, items, player) {
     removePanel();
     const host = create("zero-media-picker");
     const root = host.attachShadow({ mode: "closed" });
@@ -251,6 +317,7 @@
 
     const status = create("p");
     status.setAttribute("role", "status");
+    const closed = new AbortController();
     for (const item of items) {
       const row = create("div");
       row.className = "row";
@@ -264,7 +331,17 @@
       panel.append(row);
     }
 
-    if (!items.length) panel.append(create("p", getMessage("streamUnavailable")));
+    if (ZeroRecording.available(player)) {
+      const row = create("div");
+      row.className = "row";
+      row.append(create("small", getMessage("recordHint")), recordingButton(player, status, closed.signal));
+      panel.append(row);
+    } else if (!items.length) {
+      panel.append(create("p", getMessage("streamUnavailable")));
+      if (player?.currentSrc && !player.mediaKeys && !player.videoWidth) {
+        panel.append(create("p", getMessage("playFirst")));
+      }
+    }
     const stop = create("button", getMessage("stopPicker"));
     stop.className = "stop";
     stop.type = "button";
@@ -283,16 +360,22 @@
     });
     dialog.append(panel);
     root.append(dialog);
-    currentPanel = { host, dialog };
+    currentPanel = { host, dialog, closed };
     document.documentElement.append(host);
     dialog.showModal();
 
     const origin = element.getBoundingClientRect();
     const x = event.detail ? event.clientX : origin.left;
     const y = event.detail ? event.clientY + 10 : origin.bottom + 8;
-    const { width, height } = dialog.getBoundingClientRect();
-    dialog.style.left = `${Math.max(12, Math.min(x, innerWidth - width - 12))}px`;
-    dialog.style.top = `${Math.max(12, Math.min(y, innerHeight - height - 12))}px`;
+    const positionDialog = () => {
+      const { width, height } = dialog.getBoundingClientRect();
+      dialog.style.left = `${Math.max(12, Math.min(x, innerWidth - width - 12))}px`;
+      dialog.style.top = `${Math.max(12, Math.min(y, innerHeight - height - 12))}px`;
+    };
+    positionDialog();
+    const resize = new ResizeObserver(positionDialog);
+    resize.observe(dialog);
+    closed.signal.addEventListener("abort", () => resize.disconnect(), { once: true });
     (panel.querySelector(".row button") || close).focus();
   }
 
@@ -304,19 +387,22 @@
 
   function findSelection(event) {
     const path = event.composedPath().filter((node) => node instanceof Element);
+    const player = path.find((node) => node.matches(videoSelector));
+    if (player) return player;
+
+    const feed = event.detail && ["instagram", "x", "reddit", "youtube"].includes(site);
+    const layers = feed ? document.elementsFromPoint(event.clientX, event.clientY) : [];
+    // Social feeds can position a poster or click target over the actual player.
+    const coveredPlayer = layers.find((node) => node.matches(videoSelector) && visibleBox(node));
+    if (coveredPlayer) return coveredPlayer;
+
     const element = path.find((node) => node.matches(mediaSelector));
     if (element) return element;
 
     const link = path.find((node) => node.matches("a[href]"));
     if (link && itemsFrom(link).length) return link;
 
-    if (!event.detail || !["instagram", "x", "reddit", "youtube"].includes(site)) return null;
-
-    // Some feeds cover their media with a transparent click target.
-    for (const layer of document.elementsFromPoint(event.clientX, event.clientY)) {
-      if (layer.matches(mediaSelector) && visibleBox(layer)) return layer;
-    }
-    return null;
+    return layers.find((node) => node.matches(mediaSelector) && visibleBox(node)) || null;
   }
 
   document.addEventListener("click", (event) => {
@@ -326,10 +412,11 @@
 
     const selection = findSelection(event);
     if (!selection) return;
-    const video = selection.matches("video, shreddit-player");
+    const video = selection.matches(videoSelector);
+    const player = video ? playerOf(selection) : null;
     let items = itemsFrom(selection);
-    if (video && !selection.mediaKeys && !items.length) {
-      const visibleVideos = [...document.querySelectorAll("video, shreddit-player")].filter(visibleBox);
+    if (video && !player?.mediaKeys && !items.length) {
+      const visibleVideos = [...document.querySelectorAll(videoSelector)].filter(visibleBox);
       if (visibleVideos.length === 1 && visibleVideos[0] === selection) {
         items = metadataItems().filter((item) => item.kind === "video");
       }
@@ -338,7 +425,7 @@
 
     event.preventDefault();
     event.stopImmediatePropagation();
-    showPanel(event, selection, items.slice(0, 6));
+    showPanel(event, selection, items.slice(0, 6), player);
   }, { capture: true });
 
   document.addEventListener("keydown", (event) => {

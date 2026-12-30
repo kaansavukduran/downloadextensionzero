@@ -62,7 +62,8 @@
       const host = url.hostname;
       const youtubePlayer = host === "googlevideo.com" || host.endsWith(".googlevideo.com");
       const audioFile = /^(aac|flac|m4a|mp3|oga|ogg|wav)$/.test(extension);
-      if (youtubePlayer || audioFile || url.searchParams.has("range")) return null;
+      const partial = ["range", "bytestart", "byteend"].some((key) => url.searchParams.has(key));
+      if (youtubePlayer || audioFile || partial) return null;
       if (/\/DASH_AUDIO(?:[_.]|$)/i.test(url.pathname)) return null;
     }
 
