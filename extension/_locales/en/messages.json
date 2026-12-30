@@ -1,0 +1,86 @@
+{
+  "extensionDescription": {
+    "message": "Save photos and direct video files from the current page."
+  },
+  "startPicker": {
+    "message": "Select media on page"
+  },
+  "stopPicker": {
+    "message": "Stop selecting"
+  },
+  "pickerOn": {
+    "message": "Click a photo or a video on this tab."
+  },
+  "pickerHelp": {
+    "message": "Open download options by clicking a photo or video."
+  },
+  "pickerHeading": {
+    "message": "Download media"
+  },
+  "pageMedia": {
+    "message": "Media on this page"
+  },
+  "refresh": {
+    "message": "Rescan"
+  },
+  "download": {
+    "message": "Download"
+  },
+  "downloadNamed": {
+    "message": "Download $1"
+  },
+  "starting": {
+    "message": "Starting download…"
+  },
+  "started": {
+    "message": "Download added to Firefox."
+  },
+  "downloadError": {
+    "message": "Firefox couldn't start the download. Try selecting the media again."
+  },
+  "close": {
+    "message": "Close"
+  },
+  "image": {
+    "message": "Photo"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "scanning": {
+    "message": "Scanning the visible part of the page…"
+  },
+  "noMedia": {
+    "message": "No downloadable files found here. Try opening the post and rescanning."
+  },
+  "cannotAccess": {
+    "message": "This tab can't be scanned. Open a regular web page and try again."
+  },
+  "streamUnavailable": {
+    "message": "The player didn't expose a downloadable video file."
+  },
+  "mayBeSilent": {
+    "message": "Reddit may serve the audio separately."
+  },
+  "pageImage": {
+    "message": "Post preview"
+  },
+  "studio": {
+    "message": "Download your uploads in YouTube Studio"
+  },
+  "instagram": {
+    "message": "Instagram"
+  },
+  "x": {
+    "message": "X"
+  },
+  "reddit": {
+    "message": "Reddit"
+  },
+  "youtube": {
+    "message": "YouTube"
+  },
+  "web": {
+    "message": "Current tab"
+  }
+}

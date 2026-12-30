@@ -1,0 +1,86 @@
+{
+  "extensionDescription": {
+    "message": "Açık sayfadaki fotoğrafları ve doğrudan sunulan video dosyalarını indir."
+  },
+  "startPicker": {
+    "message": "Sayfadan medya seç"
+  },
+  "stopPicker": {
+    "message": "Seçimi bitir"
+  },
+  "pickerOn": {
+    "message": "Bu sekmede bir fotoğrafa veya videoya tıkla."
+  },
+  "pickerHelp": {
+    "message": "İndirme seçeneklerini açmak için fotoğrafa veya videoya tıkla."
+  },
+  "pickerHeading": {
+    "message": "Medya indir"
+  },
+  "pageMedia": {
+    "message": "Sayfadaki medya"
+  },
+  "refresh": {
+    "message": "Yeniden tara"
+  },
+  "download": {
+    "message": "İndir"
+  },
+  "downloadNamed": {
+    "message": "$1 indir"
+  },
+  "starting": {
+    "message": "İndirme başlatılıyor…"
+  },
+  "started": {
+    "message": "Firefox indirme listesine eklendi."
+  },
+  "downloadError": {
+    "message": "Firefox indirmeyi başlatamadı. Medyayı yeniden seçip dene."
+  },
+  "close": {
+    "message": "Kapat"
+  },
+  "image": {
+    "message": "Fotoğraf"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "scanning": {
+    "message": "Sayfanın görünen kısmı taranıyor…"
+  },
+  "noMedia": {
+    "message": "Burada indirilebilir dosya bulunamadı. Gönderiyi açıp tekrar taramayı dene."
+  },
+  "cannotAccess": {
+    "message": "Bu sekme taranamıyor. Bir web sayfası açıp tekrar dene."
+  },
+  "streamUnavailable": {
+    "message": "Oynatıcı doğrudan indirilebilir bir video dosyası sunmadı."
+  },
+  "mayBeSilent": {
+    "message": "Reddit sesi ayrı bir akışta sunabilir."
+  },
+  "pageImage": {
+    "message": "Gönderi önizlemesi"
+  },
+  "studio": {
+    "message": "Kendi yüklemelerini YouTube Studio’dan indir"
+  },
+  "instagram": {
+    "message": "Instagram"
+  },
+  "x": {
+    "message": "X"
+  },
+  "reddit": {
+    "message": "Reddit"
+  },
+  "youtube": {
+    "message": "YouTube"
+  },
+  "web": {
+    "message": "Açık sekme"
+  }
+}
